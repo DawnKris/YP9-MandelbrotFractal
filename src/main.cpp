@@ -27,7 +27,27 @@ private:
 
 class WaitForFPS {
 public:
+    WaitForFPS(FrameClock &clock, std::uint32_t target_fps) : frame_clock_{clock}, target_fps_{target_fps} {}
 
+    void operator()() noexcept {
+        if (target_fps_ == 0) {
+            frame_clock_.Reset();
+            return;
+        }
+
+        auto frame_time = frame_clock_.GetFrameTime();
+        auto target_frame_time = std::chrono::seconds{1} / target_fps_;
+
+        if (frame_time < target_frame_time) {
+            std::this_thread::sleep_for(target_frame_time - frame_time);
+        }
+
+        frame_clock_.Reset();
+    }
+
+private:
+    FrameClock &frame_clock_;
+    std::uint32_t target_fps_;
 };
 
 class MandelbrotApp {
